@@ -22,16 +22,17 @@ input[type=file]{font-size:13px;color:#ccc;touch-action:auto}
 #lhint{font-size:13px;color:#999;text-align:center;max-width:340px;line-height:1.6}
 
 /* ---------- 全画面プレイヤー ---------- */
-#player{position:fixed;inset:0;display:none;flex-direction:column;background:#000;z-index:10}
+#player{position:fixed;inset:0;display:none;flex-direction:column;background:#000;z-index:10;--b:min(14vw,56px)}
 #screen{position:relative;min-height:0;overflow:hidden;flex:1 1 auto}
 #game{position:absolute;inset:0}
 #player.portrait #screen{flex:1 1 50%}
 #player.landscape #screen{flex:1 1 100%}
 
-#pad{display:none;align-items:center;justify-content:space-between;padding:12px 20px;padding-bottom:calc(12px + env(safe-area-inset-bottom));background:#1b1b1b;flex:1 1 50%}
+#pad{display:none;flex-direction:column;justify-content:center;gap:10px;padding:10px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom));background:#1b1b1b;flex:1 1 50%;min-height:0;overflow:hidden}
 #player.portrait #pad{display:flex}
+.padrow{display:flex;justify-content:space-between;align-items:center}
 
-.dpad,.face{display:grid;grid-template-columns:repeat(3,62px);grid-template-rows:repeat(3,62px);gap:4px}
+.dpad,.face{display:grid;grid-template-columns:repeat(3,var(--b));grid-template-rows:repeat(3,var(--b));gap:4px}
 .dpad [data-k="up"]{grid-area:1/2}
 .dpad [data-k="left"]{grid-area:2/1}
 .dpad [data-k="right"]{grid-area:2/3}
@@ -41,11 +42,11 @@ input[type=file]{font-size:13px;color:#ccc;touch-action:auto}
 .face [data-k="ci"]{grid-area:2/3}
 .face [data-k="x"]{grid-area:3/2}
 
-.b{width:62px;height:62px;border-radius:50%;border:2px solid #444;background:#262626;color:#eee;font-size:24px;display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif}
+.b{width:var(--b);height:var(--b);border-radius:50%;border:2px solid #444;background:#262626;color:#eee;font-size:calc(var(--b)*.4);display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif;padding:0}
 .dpad .b{border-radius:10px}
 .b.tri{color:#4cd08a}.b.ci{color:#ff5a5a}.b.x{color:#6aa8ff}.b.sq{color:#ff8ad0}
-.sys{display:flex;flex-direction:column;gap:14px;align-items:center}
-.sys .b{width:72px;height:30px;border-radius:15px;font-size:11px;letter-spacing:.05em}
+.sys{display:flex;gap:14px;justify-content:center}
+.sys .b{width:76px;height:26px;border-radius:13px;font-size:11px;letter-spacing:.05em}
 .b:active,.b.on{background:#444}
 
 #back{position:absolute;top:8px;left:8px;z-index:5;padding:6px 10px;background:rgba(0,0,0,.55);color:#fff;border:1px solid #666;border-radius:8px;font-size:12px;font-family:inherit;opacity:.7}
@@ -80,33 +81,37 @@ input[type=file]{font-size:13px;color:#ccc;touch-action:auto}
   <button id="back">← 設定へ</button>
   <div id="screen"><div id="game"></div></div>
   <div id="pad">
-    <div class="dpad">
-      <button class="b" data-k="up" data-idx="4">▲</button>
-      <button class="b" data-k="left" data-idx="6">◀</button>
-      <button class="b" data-k="right" data-idx="7">▶</button>
-      <button class="b" data-k="down" data-idx="5">▼</button>
+    <div class="padrow">
+      <div class="dpad">
+        <button class="b" data-k="up" data-idx="4">▲</button>
+        <button class="b" data-k="left" data-idx="6">◀</button>
+        <button class="b" data-k="right" data-idx="7">▶</button>
+        <button class="b" data-k="down" data-idx="5">▼</button>
+      </div>
+      <div class="face">
+        <button class="b tri" data-k="tri" data-idx="9">△</button>
+        <button class="b sq" data-k="sq" data-idx="1">□</button>
+        <button class="b ci" data-k="ci" data-idx="8">○</button>
+        <button class="b x" data-k="x" data-idx="0">×</button>
+      </div>
     </div>
     <div class="sys">
       <button class="b" data-idx="2">SELECT</button>
       <button class="b" data-idx="3">START</button>
-    </div>
-    <div class="face">
-      <button class="b tri" data-k="tri" data-idx="9">△</button>
-      <button class="b sq" data-k="sq" data-idx="1">□</button>
-      <button class="b ci" data-k="ci" data-idx="8">○</button>
-      <button class="b x" data-k="x" data-idx="0">×</button>
     </div>
   </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
-/* EmulatorJS の設定：メニュー・標準のタッチUIをすべて非表示にする */
+/* EmulatorJS の設定 */
 window.EJS_Buttons = {
   playPause:false, restart:false, mute:false, settings:false, fullscreen:false,
   saveState:false, loadState:false, screenshot:false, gamepad:false, cheat:false,
   exitEmulation:false, quickSave:false, quickLoad:false, saveSavFiles:false, loadSavFiles:false
 };
+window.EJS_disableDatabases = true; // ブラウザ内DBを使わない（iOSでのエラー回避）
+window.EJS_threads = false;         // スレッド機能を使わない（GitHub Pagesはヘッダー設定不可のため）
 
 const $ = s => document.querySelector(s);
 let orient = 'portrait', cueFile = null, binFile = null;
@@ -126,7 +131,7 @@ $('#start').onclick = async () => {
   $('#start').disabled = true;
   $('#start').textContent = '準備中…';
 
-  // cue と bin を1つのZIPにまとめて読み込む（cueはbinをファイル名で参照するため）
+  // cue と bin を1つのZIPにまとめる（cueはbinをファイル名で参照するため）
   const zip = new JSZip();
   zip.file(cueFile.name, cueFile);
   zip.file(binFile.name, binFile);
@@ -138,7 +143,8 @@ $('#start').onclick = async () => {
 
   window.EJS_player = '#game';
   window.EJS_core = 'psx';
-  window.EJS_gameUrl = URL.createObjectURL(blob);
+  // 拡張子がないと形式を判定できないため、末尾に .zip を付ける
+  window.EJS_gameUrl = URL.createObjectURL(blob) + '#game.zip';
   window.EJS_gameName = 'game';
   window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
   window.EJS_startOnLoaded = true;
@@ -148,10 +154,10 @@ $('#start').onclick = async () => {
   document.body.appendChild(s);
 };
 
-/* 戻る：ページを開いたときと同じ状態（設定画面）に戻す */
+/* 戻る：設定画面に戻す（ページを開いたときと同じ状態） */
 $('#back').onclick = () => location.reload();
 
-/* ---- 仮想コントローラー（縦表示）----
+/* ---- 仮想コントローラー ----
    data-idx は libretro の RETRO_DEVICE_ID_JOYPAD 番号
    0=×(B) 1=□(Y) 2=SELECT 3=START 4=上 5=下 6=左 7=右 8=○(A) 9=△(X)
    ※ PS1コアの標準割り当てに基づく。ずれる場合は data-idx を入れ替えてください */
